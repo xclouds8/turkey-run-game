@@ -183,10 +183,10 @@ export function createGame(canvas) {
 
     // Corn pickups.
     for (const c of game.stage.corn) {
-      if (!c.taken && Math.hypot(c.x - t.x, c.y - t.y) < 36) {
+      if (!c.taken && Math.hypot(c.x - t.x, c.y - t.y) < 46) {
         c.taken = true;
         game.cornEaten += 1;
-        game.score += HAZARDS.cornScore;
+        game.score += c.kind === 'golden' ? HAZARDS.goldenCornScore : HAZARDS.cornScore;
         audio.sfx.pickup();
       }
     }
@@ -323,6 +323,10 @@ export function createGame(canvas) {
       game.score = 1250;
       game.cornEaten = 9;
       game.turkey.distance = 210;
+      // The stage turkey would show through the dark overlay as a second
+      // live bird next to the one running through the gate — park it
+      // off-canvas so the escaped screen shows exactly one turkey.
+      game.turkey.x = -200;
       render();
       return;
     }
@@ -333,6 +337,9 @@ export function createGame(canvas) {
       game.score = 850;
       game.cornEaten = 6;
       game.turkey.distance = 128;
+      // Same: the platter turkey is the caught bird — no second live one
+      // standing in the corner behind the overlay.
+      game.turkey.x = -200;
       render();
       return;
     }
@@ -380,12 +387,32 @@ export function createGame(canvas) {
       slide.y = t.y + 40;
       slide.warn = 0;
       game.knives.push(slide);
+      // A second sliding knife from the other side, so the kitchen reads
+      // denser than the farmyard.
+      const slide2 = spawnSlidingKnife(makeRng(seed + 7), game.stageDef);
+      slide2.x = t.x + 300;
+      slide2.y = t.y - 60;
+      slide2.vx = -game.stageDef.knifeSpeed * 0.55;
+      slide2.warn = 0;
+      game.knives.push(slide2);
+      // One oven pulled close to the turkey, glowing door in frame, so the
+      // cover proves the brief's "oven and carving knife" at a glance.
+      if (game.stage.ovens.length > 0) {
+        game.stage.ovens[0].x = t.x + 240;
+        game.stage.ovens[0].y = t.y - 150;
+      }
+      // The turkey is mid-dash, so the dash puffs show in the cover.
+      t.dashTime = 0.1;
+      t.dashCooldown = 0;
     }
     // Corn right beside the turkey so the pickup reads.
     game.stage.corn[0].x = t.x + 70;
     game.stage.corn[0].y = t.y + 50;
     game.stage.corn[1].x = t.x - 60;
     game.stage.corn[1].y = t.y + 80;
+    // The cob beside the turkey is golden in the kitchen cover, so the
+    // rare pickup is visible in the largest frame.
+    if (kitchen) game.stage.corn[0].kind = 'golden';
     setAlert('SPOTTED! RUN!', '#c22e1f');
     game.alert.until = game.time + 1.4;
     render();
