@@ -12,9 +12,10 @@ export function createHay(x, y, kind = 'hay') {
   return { x, y, r: 32, kind }; // kind: 'hay' in the farmyard, 'flour' in the kitchen
 }
 
-export function createCorn(x, y) {
+export function createCorn(x, y, kind = 'corn') {
   // Deterministic bob phase from position, so screenshot mode is exact.
-  return { x, y, taken: false, bob: (x * 0.37 + y * 0.11) % 6 };
+  // kind: 'corn' (+100) or 'golden' (+250) — one rare golden cob per stage.
+  return { x, y, taken: false, kind, bob: (x * 0.37 + y * 0.11) % 6 };
 }
 
 export function createGate(x, y) {
@@ -58,7 +59,7 @@ export function updateKnives(knives, turkey, dt, world) {
       k.dead = true;
       continue;
     }
-    if (turkey.invulnerable <= 0 && distance(k.x, k.y, turkey.x, turkey.y) < 34) {
+    if (turkey.invulnerable <= 0 && distance(k.x, k.y, turkey.x, turkey.y) < 44) {
       k.dead = true;
       world.onKnifeHit();
     }
@@ -139,6 +140,18 @@ export function drawOven(ctx, o, time) {
     ctx.moveTo(fx - 8, o.h / 2 - 12);
     ctx.quadraticCurveTo(fx, o.h / 2 - 12 - fh - 8, fx + 8, o.h / 2 - 12);
     ctx.closePath();
+    ctx.fill();
+  }
+  // Steam puffs rising off the hot top, so the oven reads as lit even
+  // when the flames are small. Positions ride on time, so a frozen
+  // screenshot is still exact.
+  for (let i = 0; i < 3; i++) {
+    const rise = ((time * 14 + i * 22) % 36);
+    const sx = -o.w / 4 + i * (o.w / 4) + Math.sin(time * 2 + i * 2) * 4;
+    const sy = -o.h / 2 - 8 - rise;
+    ctx.fillStyle = `rgba(253, 246, 227, ${0.55 - (rise / 36) * 0.45})`;
+    ctx.beginPath();
+    ctx.arc(sx, sy, 5 + rise * 0.14, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();
@@ -228,21 +241,29 @@ function drawFlourSack(ctx, h) {
 export function drawCorn(ctx, c, time) {
   if (c.taken) return;
   const bob = Math.sin(time * 3 + c.bob) * 3;
+  const golden = c.kind === 'golden';
   ctx.save();
   ctx.translate(c.x, c.y + bob);
+  if (golden) {
+    // Golden cob: bigger, brighter, with a glinting star — worth 2.5×.
+    ctx.fillStyle = 'rgba(242, 167, 27, 0.25)';
+    ctx.beginPath();
+    ctx.ellipse(0, 0, 20, 20, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
   ctx.fillStyle = 'rgba(58, 36, 21, 0.2)';
   ctx.beginPath();
   ctx.ellipse(0, 12, 10, 3, 0, 0, Math.PI * 2);
   ctx.fill();
   // Cob.
-  ctx.fillStyle = '#f2c531';
+  ctx.fillStyle = golden ? '#ffd700' : '#f2c531';
   ctx.beginPath();
-  ctx.ellipse(0, 0, 9, 13, 0.3, 0, Math.PI * 2);
+  ctx.ellipse(0, 0, golden ? 12 : 9, golden ? 17 : 13, 0.3, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = '#d9a92e';
+  ctx.fillStyle = golden ? '#e8a91c' : '#d9a92e';
   for (let i = -1; i <= 1; i++) {
     ctx.beginPath();
-    ctx.ellipse(i * 5, 0, 1.6, 11, 0.3, 0, Math.PI * 2);
+    ctx.ellipse(i * 5, 0, 1.6, golden ? 15 : 11, 0.3, 0, Math.PI * 2);
     ctx.fill();
   }
   // Green husk.
@@ -253,12 +274,46 @@ export function drawCorn(ctx, c, time) {
   ctx.lineTo(8, 8);
   ctx.closePath();
   ctx.fill();
+  if (golden) {
+    // A four-point sparkle that turns with time, so the golden cob glints.
+    ctx.save();
+    ctx.translate(10, -14);
+    ctx.rotate(time * 2);
+    ctx.fillStyle = '#fff3d6';
+    ctx.beginPath();
+    ctx.moveTo(0, -7);
+    ctx.lineTo(2, -2);
+    ctx.lineTo(7, 0);
+    ctx.lineTo(2, 2);
+    ctx.lineTo(0, 7);
+    ctx.lineTo(-2, 2);
+    ctx.lineTo(-7, 0);
+    ctx.lineTo(-2, -2);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
   ctx.restore();
 }
 
 export function drawKnife(ctx, k) {
   ctx.save();
   ctx.translate(k.x, k.y);
+  // Landing shadow: a dark ellipse on the floor under a falling knife, so
+  // the player can see where it will land. It grows darker and wider as
+  // the knife drops. A sliding knife gets a small shadow under its body.
+  if (k.kind === 'fall') {
+    const fall = Math.min(1, Math.max(0, (k.y + 40) / 760));
+    ctx.fillStyle = `rgba(58, 36, 21, ${0.08 + fall * 0.22})`;
+    ctx.beginPath();
+    ctx.ellipse(0, VIEW.height - k.y - 40, 10 + fall * 16, 5 + fall * 3, 0, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    ctx.fillStyle = 'rgba(58, 36, 21, 0.22)';
+    ctx.beginPath();
+    ctx.ellipse(0, 16, 34, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
   if (k.warn > 0) {
     // Telegraph: a growing shadow + glint where it will land. A sliding
     // knife also draws a red warning line along the floor it is about to
