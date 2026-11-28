@@ -94,13 +94,31 @@ export function drawTurkey(ctx, t, time) {
 
   // Big bird: scaled up so it reads at a glance when the screenshot is
   // shrunk to a contact sheet. All of the drawing below is in bird units.
-  ctx.scale(1.45, 1.45);
+  // The draw scale matches the collision radius (40), so what the player
+  // sees is what the farmer catches.
+  ctx.scale(1.9, 1.9);
 
   // Shadow.
   ctx.fillStyle = 'rgba(58, 36, 21, 0.25)';
   ctx.beginPath();
   ctx.ellipse(0, 18, 22, 7, 0, 0, Math.PI * 2);
   ctx.fill();
+
+  // Dash puffs: three dust clouds trailing behind the bird while it dashes,
+  // so a dash reads as a burst even in a frozen screenshot.
+  if (t.dashTime > 0) {
+    const puffA = Math.max(0.15, t.dashTime / TURKEY.dashTime);
+    ctx.fillStyle = `rgba(253, 246, 227, ${0.7 * puffA})`;
+    const bx = Math.cos(t.facing + Math.PI);
+    const by = Math.sin(t.facing + Math.PI);
+    for (let i = 0; i < 3; i++) {
+      const px = bx * (26 + i * 12) + (i - 1) * 6;
+      const py = by * (26 + i * 12) + (i % 2 === 0 ? 6 : -6);
+      ctx.beginPath();
+      ctx.arc(px, py, 9 - i * 2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
 
   // Fanned tail behind the body: four feathers in autumn colours.
   const tailColors = ['#c22e1f', '#e8641c', '#f2a71b', '#e8b93c'];
