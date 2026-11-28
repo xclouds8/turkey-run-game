@@ -5,7 +5,7 @@
 export const VIEW = { width: 1280, height: 720 };
 
 export const TURKEY = {
-  radius: 30, // bigger bird: it must read at a glance on a shrunk contact sheet
+  radius: 40, // bigger bird: it must read at a glance on a shrunk contact sheet
   walkSpeed: 265,
   dashSpeed: 560,
   dashTime: 0.18,
@@ -15,13 +15,13 @@ export const TURKEY = {
 };
 
 export const FARMER = {
-  radius: 32,
+  radius: 42,
   patrolSpeed: 185,
   chaseSpeed: 295,
   searchSpeed: 220,
   sightRange: 330,
   sightHalfAngle: 0.62, // radians either side of facing
-  catchRadius: 42,
+  catchRadius: 56,
   cornerBoost: 1.18, // faster when the turkey is backed against a wall
   loseSightTime: 2.2, // seconds of no sight before giving up the chase
 };
@@ -32,6 +32,7 @@ export const HAZARDS = {
   knifeSlideSpeed: 300,
   ovenDamageDelay: 0.7, // standing on an oven hurts after this long
   cornScore: 100,
+  goldenCornScore: 250, // one rare golden cob per stage, worth 2.5× a normal cob
   escapeScore: 500,
 };
 
