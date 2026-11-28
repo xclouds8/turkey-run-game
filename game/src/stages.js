@@ -38,6 +38,9 @@ export function buildStage(index, rng) {
 
   const cornSpots = scatter(rng, def.corn, 120, VIEW.width - 140, 130, VIEW.height - 90, 90, placed);
   const corn = cornSpots.map((s) => createCorn(s.x, s.y));
+  // One rare golden cob per stage (worth 2.5×): the last cob in the list,
+  // so the playtest's "first cob is +100" check is untouched.
+  if (corn.length > 0) corn[corn.length - 1].kind = 'golden';
 
   // Farmers patrol between waypoints far from the turkey's spawn.
   const farmers = [];
