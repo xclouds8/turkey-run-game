@@ -126,7 +126,9 @@ export function drawFarmer(ctx, f, time) {
 
   // Big farmer: scaled up so he reads at a glance on a shrunk contact
   // sheet. The vision cone above stays unscaled (it marks his real range).
-  ctx.scale(1.35, 1.35);
+  // The draw scale matches the collision radius (42), so what the player
+  // sees is what catches the bird.
+  ctx.scale(1.8, 1.8);
 
   // Shadow.
   ctx.fillStyle = 'rgba(58, 36, 21, 0.25)';
